@@ -109,7 +109,12 @@ def _accrual_dates(term: TermSheet, period: Period) -> tuple[date, date]:
         if period.start == term.issue_date
         else term.calendar.adjust(period.start, term.business_day_convention)
     )
-    return start, term.calendar.adjust(period.end, term.business_day_convention)
+    end = term.calendar.adjust(period.end, term.business_day_convention)
+    if end < start:
+        raise ValueError(
+            f"adjusting the period end {period.end} moves it before the period start {start}"
+        )
+    return start, end
 
 
 def _coupon_rate(term: TermSheet, accrual_start: date, index_rate: IndexRate | None) -> float:

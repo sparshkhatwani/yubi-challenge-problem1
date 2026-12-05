@@ -77,3 +77,11 @@ Both were found by reviewing the code after the first test run passed.
 2. **Key-rate rows out of order in the UI.** JavaScript lists whole-number keys
    first, so the 0.5-year bucket appeared after 10 years. API tests could not see
    it; found by driving the page in headless Chrome. Fix: sort by tenor.
+
+## Step 9: invariants and edge cases
+
+1. **Adjusted accrual could end a period before it started** (written in step 3).
+   A bond issued on a weekend with a very short first period and the "preceding"
+   rule failed with an unrelated-looking `start is after end` error. Earlier
+   tests never combined these options; a random term-sheet test found it. Fix:
+   an error that names the cause; test added.
