@@ -40,3 +40,9 @@ Both were found by reviewing the code after the first test run passed.
    limit of floating-point resolution it returned the midpoint without checking
    the price error. Fix: it now raises unless the error is within 1e-8 relative;
    test added.
+
+## Step 5: curve and risk
+
+1. **Vague error for a mistyped data file.** A rate written as text was passed
+   through the loader and failed later with `TypeError: must be real number`,
+   naming no field. Found by review. Fix: the loader checks numbers; test added.

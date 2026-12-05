@@ -59,7 +59,7 @@ def pricing_inputs(
     if settlement < term.issue_date:
         raise ValueError(f"settlement {settlement} is before issue {term.issue_date}")
 
-    flows = cash_flows(term, index_rate)
+    flows = cash_flows(term, index_rate, settled=settlement)
     if settlement >= flows[-1].payment_date:
         raise ValueError(f"nothing is left to pay after settlement {settlement}")
 

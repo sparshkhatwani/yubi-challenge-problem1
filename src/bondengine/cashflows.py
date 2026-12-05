@@ -48,11 +48,14 @@ def accrual_fraction(term: TermSheet, period: Period, start: date, end: date) ->
     )
 
 
-def cash_flows(term: TermSheet, index_rate: IndexRate | None = None) -> tuple[CashFlow, ...]:
+def cash_flows(
+    term: TermSheet, index_rate: IndexRate | None = None, *, settled: date | None = None
+) -> tuple[CashFlow, ...]:
     """All cash flows of the bond, in payment order.
 
     Floating-rate bonds need `index_rate`, which is called once per period with
-    that period's fixing date.
+    that period's fixing date. Coupons paid on or before `settled` are not
+    looked up, so old fixings are not needed; their rate and interest are NaN.
     """
     if term.coupon_type is CouponType.FLOATING and index_rate is None:
         raise ValueError("a floating-rate bond needs index_rate")
@@ -67,7 +70,12 @@ def cash_flows(term: TermSheet, index_rate: IndexRate | None = None) -> tuple[Ca
     for number, period in enumerate(periods, start=1):
         start, end = _accrual_dates(term, period)
         fraction = accrual_fraction(term, period, start, end)
-        rate = _coupon_rate(term, start, index_rate)
+        payment = term.calendar.adjust(period.end, term.business_day_convention)
+        paid = settled is not None and payment <= settled
+        if paid and term.coupon_type is CouponType.FLOATING:
+            rate = math.nan
+        else:
+            rate = _coupon_rate(term, start, index_rate)
 
         scheduled = repayments.get(period.end, 0.0)
         principal = outstanding if number == len(periods) else scheduled
@@ -77,7 +85,7 @@ def cash_flows(term: TermSheet, index_rate: IndexRate | None = None) -> tuple[Ca
 
         flows.append(
             CashFlow(
-                payment_date=term.calendar.adjust(period.end, term.business_day_convention),
+                payment_date=payment,
                 accrual_start=start,
                 accrual_end=end,
                 accrual_fraction=fraction,

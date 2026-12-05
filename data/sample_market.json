@@ -1,0 +1,15 @@
+{
+  "note": "Synthetic data for demonstration. Not real market quotes.",
+  "settlement": "2026-12-07",
+  "deposits": [
+    {"maturity": "2027-03-08", "rate": 0.0640},
+    {"maturity": "2027-06-07", "rate": 0.0652}
+  ],
+  "bonds": [
+    {"issue_date": "2025-12-15", "maturity_date": "2027-12-15", "coupon_rate": 0.0660, "clean_price": 99.95},
+    {"issue_date": "2025-06-15", "maturity_date": "2029-06-15", "coupon_rate": 0.0690, "clean_price": 100.40},
+    {"issue_date": "2026-03-15", "maturity_date": "2031-03-15", "coupon_rate": 0.0675, "clean_price": 99.10},
+    {"issue_date": "2024-09-15", "maturity_date": "2034-09-15", "coupon_rate": 0.0720, "clean_price": 101.25},
+    {"issue_date": "2026-01-15", "maturity_date": "2041-01-15", "coupon_rate": 0.0725, "clean_price": 100.50}
+  ]
+}

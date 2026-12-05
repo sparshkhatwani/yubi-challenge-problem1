@@ -9,5 +9,6 @@ RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 COPY pyproject.toml ./
 COPY src ./src
 COPY tests ./tests
+COPY data ./data
 
 CMD ["sh", "-c", "python -m pytest -q -p no:cacheprovider && python -m bondengine"]
