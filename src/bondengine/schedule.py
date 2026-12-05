@@ -1,5 +1,6 @@
 """Coupon schedule generation on unadjusted dates."""
 
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
@@ -78,8 +79,10 @@ def build_schedule(
         if stub is StubType.LONG_BACK and grid[-1] != maturity and interior:
             del interior[-1]
 
-    quasi = list(pairwise(grid))
+    # The grid is sorted, so the reference periods overlapping a coupon period are
+    # a slice of it. Scanning them all would be quadratic in the number of coupons.
+    quasi = tuple(pairwise(grid))
     return tuple(
-        Period(start, end, tuple((a, b) for a, b in quasi if a < end and b > start))
+        Period(start, end, quasi[bisect_right(grid, start) - 1 : bisect_left(grid, end)])
         for start, end in pairwise([issue, *interior, maturity])
     )

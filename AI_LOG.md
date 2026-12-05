@@ -46,3 +46,10 @@ Both were found by reviewing the code after the first test run passed.
 1. **Vague error for a mistyped data file.** A rate written as text was passed
    through the loader and failed later with `TypeError: must be real number`,
    naming no field. Found by review. Fix: the loader checks numbers; test added.
+
+## Step 6: batch pricing
+
+1. **Quadratic schedule generation** (written in step 3). Each coupon period
+   scanned every reference period. All tests passed, so it went unnoticed until
+   profiling showed bond preparation at 744 bonds/s. Fix: binary search; the same
+   10,000-bond measurement rose to 1,601 bonds/s.
