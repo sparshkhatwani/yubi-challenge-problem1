@@ -27,3 +27,16 @@ All three were found by reviewing the code after the first test run passed.
    Found by review. Fix: roll the fixing date back to a business day; test added.
 3. **Unchecked frequency on zero-coupon bonds.** `frequency=7` was accepted.
    Found by review. Fix: validate frequency for every coupon type; test added.
+
+## Step 4: pricing and yield
+
+Both were found by reviewing the code after the first test run passed.
+
+1. **Unjustified loose test tolerance.** The QuantLib comparison allowed a price
+   error of 0.05 under 30/360, explained by a comment that was never checked. It
+   also never compared yields despite its name. Fix: tolerance is now 1e-8, which
+   passes, and yields are compared.
+2. **Solver could return an unconverged answer.** When bisection reached the
+   limit of floating-point resolution it returned the midpoint without checking
+   the price error. Fix: it now raises unless the error is within 1e-8 relative;
+   test added.
