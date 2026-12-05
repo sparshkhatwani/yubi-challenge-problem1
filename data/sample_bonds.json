@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Fixed semi-annual, 30/360",
+    "term": {"issue_date": "2025-01-15", "maturity_date": "2035-01-15", "coupon_rate": 0.07}
+  },
+  {
+    "name": "Short first stub, ACT/ACT ICMA",
+    "term": {"issue_date": "2026-03-10", "maturity_date": "2031-09-30", "coupon_rate": 0.068,
+             "day_count": "ACT/ACT ICMA", "eom": true,
+             "business_day_convention": "modified following"}
+  },
+  {
+    "name": "Amortizing quarterly, ACT/365F",
+    "term": {"issue_date": "2025-06-30", "maturity_date": "2030-06-30", "coupon_rate": 0.082,
+             "frequency": 4, "day_count": "ACT/365F", "eom": true,
+             "amortization": [["2027-06-30", 25], ["2028-06-30", 25], ["2029-06-30", 25]]}
+  },
+  {
+    "name": "Zero coupon",
+    "term": {"issue_date": "2025-09-01", "maturity_date": "2032-09-01", "coupon_type": "zero"}
+  },
+  {
+    "name": "Floating, index + 150 bp, 5-9% collar",
+    "index_rate": 0.0625,
+    "term": {"issue_date": "2025-12-07", "maturity_date": "2029-12-07", "coupon_type": "floating",
+             "spread": 0.015, "floor": 0.05, "cap": 0.09, "day_count": "ACT/360",
+             "business_day_convention": "modified following", "adjust_accrual": true}
+  }
+]

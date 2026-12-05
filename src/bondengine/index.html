@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bond pricing engine</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; --line: #8886; --accent: #2563eb; }
+  body { font: 15px/1.45 system-ui, sans-serif; max-width: 960px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-top: 28px; }
+  fieldset { border: 1px solid var(--line); border-radius: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  label { display: flex; flex-direction: column; font-size: .82rem; gap: 3px; }
+  input, select, button { font: inherit; padding: 5px 7px; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; margin: 10px 8px 0 0; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  .scroll { overflow: auto; max-height: 320px; }
+  .error { color: #dc2626; font-weight: 600; }
+  .note { opacity: .75; font-size: .85rem; }
+  svg { width: 100%; height: 220px; }
+</style>
+</head>
+<body>
+<h1>Bond pricing engine</h1>
+<p class="note">Sample market and demand data are synthetic.</p>
+
+<fieldset>
+  <legend>Term sheet</legend>
+  <div class="grid">
+    <label>Example<select id="example"></select></label>
+    <label>Issue date<input id="issue_date" type="date" value="2025-01-15"></label>
+    <label>Maturity date<input id="maturity_date" type="date" value="2035-01-15"></label>
+    <label>Settlement date<input id="settlement" type="date" value="2026-12-07"></label>
+    <label>Coupon type<select id="coupon_type"><option>fixed</option><option>zero</option><option>floating</option></select></label>
+    <label>Coupon, or spread if floating (%)<input id="coupon" type="number" step="any" value="7"></label>
+    <label>Index rate if floating (%)<input id="index_rate" type="number" step="any" value="6.25"></label>
+    <label>Coupons per year<select id="frequency"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>6</option><option>12</option></select></label>
+    <label>Day count<select id="day_count"><option>30/360 US</option><option>30E/360</option><option>ACT/360</option><option>ACT/365F</option><option>ACT/ACT ISDA</option><option>ACT/ACT ICMA</option></select></label>
+    <label>Business-day rule<select id="business_day_convention"><option>following</option><option>modified following</option><option>preceding</option><option>modified preceding</option><option>unadjusted</option></select></label>
+    <label>Calendar<select id="calendar"><option>weekends only</option><option>TARGET</option><option>US government bond</option></select></label>
+    <label>Stub<select id="stub"><option>short front</option><option>long front</option><option>short back</option><option>long back</option></select></label>
+    <label>End-of-month rule<select id="eom"><option value="false">off</option><option value="true">on</option></select></label>
+  </div>
+  <p class="note" id="extra"></p>
+</fieldset>
+
+<h2>Price and risk</h2>
+<div class="grid">
+  <label>Solve from<select id="mode"><option value="clean_price">clean price</option><option value="yield">yield (%)</option></select></label>
+  <label>Value<input id="value" type="number" step="any" value="98"></label>
+</div>
+<button id="run-price">Price bond</button><button id="run-curve">Compare with curve</button>
+<div id="price-out" aria-live="polite"></div>
+<div id="curve-out" aria-live="polite"></div>
+
+<h2>Price elasticity of demand</h2>
+<div class="grid"><label>Quantity to sell<input id="quantity" type="number" step="any" value="600"></label></div>
+<button id="run-demand">Find price and yield</button>
+<div id="demand-out" aria-live="polite"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let examples = [];
+let carried = {};  // term fields of the chosen example that have no form control
+
+function el(tag, text, attrs = {}) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+}
+function table(headers, rows) {
+  const t = el("table"), head = el("tr");
+  headers.forEach(h => head.append(el("th", h)));
+  t.append(head);
+  rows.forEach(r => { const tr = el("tr"); r.forEach(c => tr.append(el("td", c))); t.append(tr); });
+  const wrap = el("div", undefined, {class: "scroll"});
+  wrap.append(t);
+  return wrap;
+}
+const num = (v, d = 4) => Number(v).toFixed(d);
+const pct = v => (v * 100).toFixed(4) + "%";
+
+function term() {
+  const t = {...carried};
+  for (const id of ["issue_date", "maturity_date", "coupon_type", "day_count",
+                    "business_day_convention", "calendar", "stub"]) t[id] = $(id).value;
+  t.frequency = Number($("frequency").value);
+  t.eom = $("eom").value === "true";
+  const coupon = Number($("coupon").value) / 100;
+  if (t.coupon_type === "fixed") t.coupon_rate = coupon;
+  if (t.coupon_type === "floating") t.spread = coupon;
+  return t;
+}
+
+async function post(path, body, out) {
+  out.replaceChildren(el("p", "Working..."));
+  try {
+    const response = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+    out.replaceChildren();
+    return data;
+  } catch (error) {
+    out.replaceChildren(el("p", "Error: " + error.message, {class: "error"}));
+    return null;
+  }
+}
+
+$("run-price").onclick = async () => {
+  const out = $("price-out"), mode = $("mode").value, value = Number($("value").value);
+  const body = {term: term(), settlement: $("settlement").value};
+  body[mode] = mode === "yield" ? value / 100 : value;
+  if (body.term.coupon_type === "floating") body.index_rate = Number($("index_rate").value) / 100;
+  const r = await post("/api/price", body, out);
+  if (!r) return;
+  r.notes.forEach(n => out.append(el("p", "Note: " + n, {class: "note"})));
+  out.append(table(["Measure", "Value"], [
+    ["Clean price", num(r.clean, 6)], ["Accrued interest", num(r.accrued, 6)],
+    ["Dirty price", num(r.dirty, 6)], ["Yield", pct(r.yield)],
+    ["Solver", r.solver ? `${r.solver.method}, ${r.solver.iterations} iterations` : "not needed"],
+    ["Macaulay duration", num(r.risk.macaulay_duration)], ["Modified duration", num(r.risk.modified_duration)],
+    ["Convexity", num(r.risk.convexity)], ["DV01", num(r.risk.dv01, 6)]]));
+  out.append(el("h3", "Remaining cash flows"));
+  out.append(table(["Payment date", "Accrual", "Rate", "Interest", "Principal", "Total"],
+    r.cash_flows.map(f => [f.payment_date, `${f.accrual_start} to ${f.accrual_end}`, pct(f.rate),
+                           num(f.interest), num(f.principal), num(f.total)])));
+};
+
+function chart(nodes) {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 600 220");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Zero rate by maturity");
+  const maxX = Math.max(...nodes.map(n => n.years)), rates = nodes.map(n => n.zero_rate * 100);
+  const low = Math.min(...rates) - 0.1, high = Math.max(...rates) + 0.1;
+  const x = v => 50 + 530 * v / maxX, y = v => 190 - 170 * (v - low) / (high - low);
+  const add = (tag, attrs, text) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (text) node.textContent = text;
+    svg.append(node);
+  };
+  add("polyline", {fill: "none", stroke: "#2563eb", "stroke-width": 2,
+                   points: nodes.map((n, i) => `${x(n.years)},${y(rates[i])}`).join(" ")});
+  nodes.forEach((n, i) => add("circle", {cx: x(n.years), cy: y(rates[i]), r: 3, fill: "#2563eb"}));
+  for (const v of [low, high]) add("text", {x: 2, y: y(v) + 4, "font-size": 11, fill: "currentColor"}, v.toFixed(2) + "%");
+  for (const v of [0, maxX]) add("text", {x: x(v) - 10, y: 210, "font-size": 11, fill: "currentColor"}, v.toFixed(1) + "y");
+  return svg;
+}
+
+$("run-curve").onclick = async () => {
+  const out = $("curve-out"), body = {term: term()};
+  if ($("mode").value === "clean_price") body.clean_price = Number($("value").value);
+  const r = await post("/api/curve", body, out);
+  if (!r) return;
+  out.append(el("h3", `Zero rates at the curve points, ${r.settlement}`), chart(r.nodes));
+  const b = r.bond, rows = [["Price from curve (clean)", num(b.curve_clean, 6)],
+    ["Effective duration", num(b.effective_duration)], ["Effective convexity", num(b.effective_convexity)],
+    ["DV01", num(b.dv01, 6)]];
+  if (b.z_spread !== undefined) rows.push(["Z-spread (bp)", num(b.z_spread * 1e4, 2)]);
+  out.append(table(["Measure", "Value"], rows));
+  out.append(table(["Key tenor (years)", "DV01"],
+    Object.entries(b.key_rate_dv01).filter(([, v]) => v).sort((a, c) => a[0] - c[0]).map(([k, v]) => [k, num(v, 6)])));
+};
+
+$("run-demand").onclick = async () => {
+  const out = $("demand-out");
+  const r = await post("/api/demand", {term: term(), settlement: $("settlement").value,
+                                       quantity: Number($("quantity").value)}, out);
+  if (!r) return;
+  const m = r.model;
+  out.append(table(["Measure", "Value"], [
+    ["Curve shape", `${m.form}, ${m.method}, ${m.observations} observations`],
+    ["Elasticity", num(m.elasticity, 2)],
+    [`${m.confidence * 100}% interval`, `${num(m.elasticity_interval[0], 2)} to ${num(m.elasticity_interval[1], 2)}`],
+    ["Clean price", num(r.clean_price)], ["Yield", pct(r.yield)],
+    ["Demand change per 1 bp of yield", num(r.quantity_percent_per_bp, 3) + "%"]]));
+  r.warnings.forEach(w => out.append(el("p", "Warning: " + w, {class: "error"})));
+};
+
+function choose(index) {
+  const example = examples[index], t = example.term;
+  const defaults = {coupon_type: "fixed", frequency: 2, day_count: "30/360 US",
+    business_day_convention: "following", calendar: "weekends only", stub: "short front", eom: false};
+  const full = {...defaults, ...t};
+  for (const id of ["issue_date", "maturity_date", ...Object.keys(defaults)]) $(id).value = String(full[id]);
+  $("coupon").value = ((full.coupon_type === "floating" ? t.spread : t.coupon_rate) || 0) * 100;
+  if (example.index_rate !== undefined) $("index_rate").value = example.index_rate * 100;
+  carried = {};
+  for (const key of ["amortization", "floor", "cap", "adjust_accrual"]) if (key in t) carried[key] = t[key];
+  $("extra").textContent = Object.keys(carried).length
+    ? "Also applied from this example: " + JSON.stringify(carried) : "";
+}
+
+fetch("/api/sample").then(r => r.json()).then(data => {
+  examples = data.bonds;
+  examples.forEach((b, i) => $("example").append(el("option", b.name, {value: i})));
+  $("example").onchange = e => choose(Number(e.target.value));
+});
+// Hidden fields from an example must not leak into a different bond.
+$("coupon_type").onchange = () => { carried = {}; $("extra").textContent = ""; };
+</script>
+</body>
+</html>

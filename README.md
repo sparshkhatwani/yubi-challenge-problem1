@@ -19,6 +19,25 @@ Or, if `make` is installed: `make run`.
 This builds the image from hash-pinned dependencies, runs the test suite and
 runs the demo.
 
+## Web UI and API
+
+```bash
+docker run --rm -p 127.0.0.1:8000:8000 yubi-bondengine python -m bondengine serve --host 0.0.0.0
+```
+
+Open http://localhost:8000. The API has no authentication, so keep it on your own
+machine.
+
+| Route | Body |
+|---|---|
+| `POST /api/price` | `term`, `settlement`, one of `yield` or `clean_price` |
+| `POST /api/curve` | optional `market`, `term`, `clean_price` |
+| `POST /api/demand` | `term`, `settlement`, `quantity`, optional `observations` |
+| `POST /api/batch` | `bonds`, `settlement`, one of `yields` or `clean_prices` |
+
+Rates are decimals (`0.07` is 7%). The same requests work on the command line:
+`python -m bondengine price request.json`.
+
 ## Layout
 
 | Path | Contents |

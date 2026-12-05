@@ -67,3 +67,13 @@ Both were found by reviewing the code after the first test run passed.
    of yield (102% on the sample), a linear figure that the model itself puts near
    177% over a move that size. Found by reading the sample output. Fix: report it
    per basis point; test now compares an actual 1bp move.
+
+## Step 8: CLI, API and web UI
+
+1. **Misleading risk figure for floating bonds.** The demo printed a modified
+   duration of 2.68 for a floater, computed with its projected coupons frozen,
+   with no warning. Found by reading the demo output. Fix: the API, UI and demo
+   state the limitation; test added.
+2. **Key-rate rows out of order in the UI.** JavaScript lists whole-number keys
+   first, so the 0.5-year bucket appeared after 10 years. API tests could not see
+   it; found by driving the page in headless Chrome. Fix: sort by tenor.

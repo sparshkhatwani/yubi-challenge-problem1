@@ -1,4 +1,4 @@
-.PHONY: run build test
+.PHONY: run build test serve
 IMAGE := yubi-bondengine
 
 build:
@@ -9,3 +9,6 @@ run: build
 
 test: build
 	docker run --rm $(IMAGE) python -m pytest -q -p no:cacheprovider
+
+serve: build
+	docker run --rm -p 127.0.0.1:8000:8000 $(IMAGE) python -m bondengine serve --host 0.0.0.0
