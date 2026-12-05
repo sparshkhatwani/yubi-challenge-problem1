@@ -53,3 +53,17 @@ Both were found by reviewing the code after the first test run passed.
    scanned every reference period. All tests passed, so it went unnoticed until
    profiling showed bond preparation at 744 bonds/s. Fix: binary search; the same
    10,000-bond measurement rose to 1,601 bonds/s.
+
+## Step 7: price elasticity of demand
+
+1. **Wrong model-selection rule with an instrument.** The curve shape was chosen
+   by errors against the observed price, which rewards the biased fit that
+   two-stage least squares is meant to correct. All tests passed because they
+   fixed the shape. Found by review. Fix: compare shapes on the price predicted
+   by the instrument.
+2. **Overflow crash.** A nearly flat demand curve made `price_for_quantity`
+   raise `OverflowError`. Fix: raise a clear `ValueError`; test added.
+3. **Misleading unit.** Demand sensitivity was reported per 1 percentage point
+   of yield (102% on the sample), a linear figure that the model itself puts near
+   177% over a move that size. Found by reading the sample output. Fix: report it
+   per basis point; test now compares an actual 1bp move.

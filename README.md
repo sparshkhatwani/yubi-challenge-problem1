@@ -25,7 +25,7 @@ runs the demo.
 |---|---|
 | `src/bondengine/` | Engine source |
 | `tests/` | Automated tests |
-| `data/` | Synthetic sample market data |
+| `data/` | Synthetic sample market and demand data |
 | `requirements.txt` | Hash-pinned lockfile generated from `requirements.in` |
 | `SUBMISSION.md` | Technical write-up |
 | `AI_LOG.md` | Real AI mistakes found during the build, and their fixes |
