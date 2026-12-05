@@ -1,0 +1,5 @@
+numpy
+numba
+pytest
+hypothesis
+QuantLib
