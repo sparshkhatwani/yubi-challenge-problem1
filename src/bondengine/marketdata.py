@@ -41,6 +41,8 @@ def term_sheet_from_dict(data: Mapping) -> TermSheet:
     for name, enum in _ENUMS.items():
         if name in values:
             values[name] = enum(values[name])  # ValueError for an unknown name
+    if values.get("first_coupon_date") is not None:
+        values["first_coupon_date"] = _date(values["first_coupon_date"], "first_coupon_date")
     if "calendar" in values:
         if values["calendar"] not in CALENDARS:
             raise ValueError(f"calendar must be one of {sorted(CALENDARS)}")

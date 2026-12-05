@@ -45,12 +45,19 @@ def term_sheets(draw):
         fields["spread"] = draw(st.floats(-0.02, 0.05))
         fields["floor"] = draw(st.sampled_from([None, 0.0]))
         fields["fixing_lag_days"] = draw(st.integers(0, 5))
+    schedule_fields = {k: fields[k] for k in ("stub", "eom")}
+    if coupon_type is not CouponType.ZERO and draw(st.booleans()):
+        regular = build_schedule(
+            issue, maturity, fields["frequency"], eom=fields["eom"]
+        )
+        if len(regular) > 1:  # any later date on the maturity-anchored grid
+            fields["first_coupon_date"] = draw(st.sampled_from([p.end for p in regular[:-1]]))
+            fields["stub"] = schedule_fields["stub"] = StubType.SHORT_FRONT
+            schedule_fields["first_coupon"] = fields["first_coupon_date"]
     if coupon_type is not CouponType.ZERO and draw(st.booleans()):
         ends = [
             p.end
-            for p in build_schedule(
-                issue, maturity, fields["frequency"], stub=fields["stub"], eom=fields["eom"]
-            )
+            for p in build_schedule(issue, maturity, fields["frequency"], **schedule_fields)
         ]
         chosen = sorted(draw(st.sets(st.sampled_from(ends), max_size=5)))
         fields["amortization"] = [(d, fields["face"] / (len(chosen) + 1)) for d in chosen]
@@ -133,6 +140,7 @@ TERM_FIELDS = [
     "issue_date", "maturity_date", "coupon_type", "face", "coupon_rate", "spread", "floor",
     "cap", "fixing_lag_days", "frequency", "day_count", "calendar",
     "business_day_convention", "adjust_accrual", "eom", "stub", "amortization",
+    "first_coupon_date",
 ]  # fmt: skip
 
 

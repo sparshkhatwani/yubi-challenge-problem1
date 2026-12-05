@@ -33,6 +33,7 @@
     <label>Example<select id="example"></select></label>
     <label>Issue date<input id="issue_date" type="date" value="2025-01-15"></label>
     <label>Maturity date<input id="maturity_date" type="date" value="2035-01-15"></label>
+    <label>First coupon date (optional)<input id="first_coupon_date" type="date"></label>
     <label>Settlement date<input id="settlement" type="date" value="2026-12-07"></label>
     <label>Coupon type<select id="coupon_type"><option>fixed</option><option>zero</option><option>floating</option></select></label>
     <label>Coupon, or spread if floating (%)<input id="coupon" type="number" step="any" value="7"></label>
@@ -91,6 +92,7 @@ function term() {
   t.frequency = Number($("frequency").value);
   t.eom = $("eom").value === "true";
   const coupon = Number($("coupon").value) / 100;
+  if ($("first_coupon_date").value && t.coupon_type !== "zero") t.first_coupon_date = $("first_coupon_date").value;
   if (t.coupon_type === "fixed") t.coupon_rate = coupon;
   if (t.coupon_type === "floating") t.spread = coupon;
   return t;
@@ -188,6 +190,7 @@ function choose(index) {
     business_day_convention: "following", calendar: "weekends only", stub: "short front", eom: false};
   const full = {...defaults, ...t};
   for (const id of ["issue_date", "maturity_date", ...Object.keys(defaults)]) $(id).value = String(full[id]);
+  $("first_coupon_date").value = t.first_coupon_date || "";
   $("coupon").value = ((full.coupon_type === "floating" ? t.spread : t.coupon_rate) || 0) * 100;
   if (example.index_rate !== undefined) $("index_rate").value = example.index_rate * 100;
   carried = {};

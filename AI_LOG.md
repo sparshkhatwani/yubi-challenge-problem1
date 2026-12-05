@@ -85,3 +85,10 @@ Both were found by reviewing the code after the first test run passed.
    rule failed with an unrelated-looking `start is after end` error. Earlier
    tests never combined these options; a random term-sheet test found it. Fix:
    an error that names the cause; test added.
+
+## First coupon date
+
+1. **Reference library used outside its range.** The new parity test asked
+   QuantLib for ACT/ACT ICMA stubs spanning three coupon periods, which it cannot
+   infer. The first run failed. Fix: compare up to two periods; check a
+   three-period stub against a hand calculation.

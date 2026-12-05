@@ -42,6 +42,7 @@ class TermSheet:
     adjust_accrual: bool = False  # accrue between adjusted instead of contractual dates
     eom: bool = False
     stub: StubType = StubType.SHORT_FRONT
+    first_coupon_date: date | None = None  # contractual end of the first period
     # (coupon date, principal repaid) pairs; what remains is repaid at maturity.
     amortization: tuple[tuple[date, float], ...] = ()
 
@@ -51,6 +52,7 @@ class TermSheet:
         self._check_amounts()
         self._check_coupon_fields()
         object.__setattr__(self, "amortization", tuple(tuple(x) for x in self.amortization))
+        self._check_first_coupon()
         self._check_amortization()
 
     def schedule(self) -> tuple[Period, ...]:
@@ -58,7 +60,12 @@ class TermSheet:
         if self.coupon_type is CouponType.ZERO:
             return ()
         return build_schedule(
-            self.issue_date, self.maturity_date, self.frequency, stub=self.stub, eom=self.eom
+            self.issue_date,
+            self.maturity_date,
+            self.frequency,
+            stub=self.stub,
+            eom=self.eom,
+            first_coupon=self.first_coupon_date,
         )
 
     def _check_types(self) -> None:
@@ -110,6 +117,13 @@ class TermSheet:
             raise ValueError(f"frequency must be one of {FREQUENCIES}")
         if self.adjust_accrual and self.day_count is DayCount.ACT_ACT_ICMA:
             raise ValueError("ACT/ACT ICMA accrues on contractual dates; adjust_accrual must be off")
+
+    def _check_first_coupon(self) -> None:
+        if self.first_coupon_date is None:
+            return
+        if self.coupon_type is CouponType.ZERO:
+            raise ValueError("a zero-coupon bond has no first coupon date")
+        self.schedule()  # fail now if the date does not fit
 
     def _check_amortization(self) -> None:
         if not self.amortization:
