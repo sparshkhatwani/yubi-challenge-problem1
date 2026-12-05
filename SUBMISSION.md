@@ -3,7 +3,7 @@
 Candidate Name: Sparsh Khatwani
 Institution & Roll Identifier: VIT Bhopal | 23BCE10090
 GitHub Repository Link: https://github.com/sparshkhatwani/yubi-challenge-problem1
-Target Commit Hash: TO BE ADDED
+Target Commit Hash: d6d039e1e80c85ed1d6acdda72ed40aa62911186
 
 ## 1. Problem Definition
 
