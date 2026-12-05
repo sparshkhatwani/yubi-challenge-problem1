@@ -26,6 +26,10 @@ This builds the image from hash-pinned dependencies, runs the test suite, then
 runs a demo on the synthetic sample data. The first build needs network access to
 download dependencies; running the image does not.
 
+The first build downloads about 150 MB (base image and wheels). Excluding the
+download, build and run take about a minute, so finishing within three minutes
+needs roughly 10 Mbit/s or more.
+
 ## Execution flow
 
 ```
