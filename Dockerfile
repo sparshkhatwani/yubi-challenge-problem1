@@ -10,5 +10,6 @@ COPY pyproject.toml ./
 COPY src ./src
 COPY tests ./tests
 COPY data ./data
+COPY benchmarks ./benchmarks
 
 CMD ["sh", "-c", "python -m pytest -q -p no:cacheprovider && python -m bondengine"]

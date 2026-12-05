@@ -38,12 +38,22 @@ machine.
 Rates are decimals (`0.07` is 7%). The same requests work on the command line:
 `python -m bondengine price request.json`.
 
+## Benchmarks
+
+```bash
+docker run --rm yubi-bondengine python benchmarks/run.py
+```
+
+Takes about 20 seconds once the image is built. Measured results are in
+[benchmarks/RESULTS.md](benchmarks/RESULTS.md). It is not part of the default run.
+
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `src/bondengine/` | Engine source |
 | `tests/` | Automated tests |
+| `benchmarks/` | Benchmark suite and measured results |
 | `data/` | Synthetic sample market and demand data |
 | `requirements.txt` | Hash-pinned lockfile generated from `requirements.in` |
 | `SUBMISSION.md` | Technical write-up |

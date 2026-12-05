@@ -1,4 +1,4 @@
-.PHONY: run build test serve
+.PHONY: run build test serve bench
 IMAGE := yubi-bondengine
 
 build:
@@ -12,3 +12,6 @@ test: build
 
 serve: build
 	docker run --rm -p 127.0.0.1:8000:8000 $(IMAGE) python -m bondengine serve --host 0.0.0.0
+
+bench: build
+	docker run --rm $(IMAGE) python benchmarks/run.py
