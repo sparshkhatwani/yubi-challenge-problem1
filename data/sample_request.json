@@ -1,0 +1,9 @@
+{
+  "term": {
+    "issue_date": "2025-01-15",
+    "maturity_date": "2035-01-15",
+    "coupon_rate": 0.07
+  },
+  "settlement": "2026-12-07",
+  "clean_price": 98.0
+}
